@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Eric Beckmeyer: work on and around DeepCharts</title>
+<style>
+:root{--bg:#0d0b16;--panel:#151226;--line:#2a2540;--text:#eceaf4;--soft:#aba6c0;--theirs:#b07bff;--mine:#ffa51f;--teal:#2dd4bf}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.6 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+main{max-width:1000px;margin:0 auto;padding:64px 24px 80px}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.1;margin:0 0 14px;letter-spacing:-.02em}
+h2{font-size:clamp(23px,3.2vw,30px);line-height:1.2;margin:0 0 12px;letter-spacing:-.01em;text-wrap:balance}
+h3{font-size:19px;margin:0 0 6px}
+p{margin:0 0 16px;max-width:68ch}
+header p{color:var(--soft);font-size:19px}
+section{border-top:1px solid var(--line);margin-top:52px;padding-top:44px}
+figure{margin:28px 0 0;border:1px solid var(--line);border-radius:10px;background:var(--panel);overflow:hidden}
+figcaption{color:var(--soft);font-size:15px;line-height:1.55;padding:14px 18px 16px;border-top:1px solid var(--line)}
+.zoom{display:block;width:100%;padding:0;border:0;background:none;cursor:zoom-in}
+.zoom img{display:block;width:100%;height:auto}
+:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
+.zoom:focus-visible,video:focus-visible{outline-offset:-3px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.reading{display:flex;flex-wrap:wrap;gap:14px 48px;margin:24px 0 0}
+.reading div{min-width:150px}
+.reading b{display:block;font-size:46px;line-height:1.1;font-variant-numeric:tabular-nums}
+.reading span{color:var(--soft);font-size:15px}
+.t{color:var(--theirs)}.m{color:var(--mine)}
+.scroll{overflow-x:auto;margin-top:22px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:16px}
+th,td{text-align:left;padding:9px 18px 9px 0;border-bottom:1px solid var(--line)}
+thead th{color:var(--soft);font-weight:600;font-size:15px}
+tbody th{font-weight:400;color:var(--soft)}
+details{margin-top:24px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:14px 20px}
+summary{cursor:pointer;font-weight:600}
+details[open] summary{margin-bottom:14px}
+details li{margin-bottom:8px}
+video{display:block;width:100%;height:auto;background:#05041a}
+footer{border-top:1px solid var(--line);margin-top:52px;padding-top:28px;color:var(--soft);font-size:16px}
+dialog{border:0;padding:0;background:transparent;max-width:98vw;max-height:96vh}
+dialog::backdrop{background:rgba(5,4,10,.9)}
+dialog img{display:block;max-width:98vw;max-height:94vh;cursor:zoom-out}
+@media(max-width:720px){main{padding-top:40px}.pair{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Eric Beckmeyer</h1>
+  <p>I trade NQ on DeepCharts every day. This is some of what I have found, fixed, and built around the platform.</p>
+</header>
+
+<section>
+  <h2>I found an ADX reading that didn't add up</h2>
+  <p>In November the built-in ADX disagreed with the standard formula on the same candles, by enough to change how a trader would read the trend. I worked out a likely cause and sent it to support with a suggested fix.</p>
+  <div class="reading">
+    <div><b class="t">43.4</b><span>DeepCharts, 19 November</span></div>
+    <div><b class="m">29.4</b><span>Standard Wilder formula</span></div>
+    <div><b class="t">29</b><span>DeepCharts, 23 December</span></div>
+  </div>
+  <figure>
+    <button class="zoom"><img src="img/adx-november.png" alt="November chart: the DeepCharts ADX line in purple runs well above the standard ADX line in orange for most of the session"></button>
+    <figcaption><span class="t">Purple</span> is the original built-in ADX, captured on 19 November. <span class="m">Orange</span> is my calculation of the standard formula. The vertical line marks the 10:00 ET candle on 30 October, on a 15-minute NQ chart.</figcaption>
+  </figure>
+  <figure>
+    <button class="zoom"><img src="img/adx-december.png" alt="December chart: the standard ADX above and the DeepCharts ADX below now draw the same shape"></button>
+    <figcaption>The same candles, captured on 23 December. <span class="t">Purple</span> is still the built-in ADX, now in the lower panel. My calculation is the gray line in the upper panel. The two now follow each other.</figcaption>
+  </figure>
+  <details>
+    <summary>The bug report: readings, likely cause, and suggested fix</summary>
+    <p>ADX 14 on 15-minute NQ candles, 30 October, read on 19 November:</p>
+    <div class="scroll"><table>
+      <thead><tr><th>Candle (ET)</th><th>DeepCharts</th><th>Standard</th><th>Difference</th></tr></thead>
+      <tbody>
+        <tr><td>10:00</td><td>43.4</td><td>29.4</td><td>14.0</td></tr>
+        <tr><td>10:15</td><td>45.0</td><td>30.7</td><td>14.3</td></tr>
+        <tr><td>11:00</td><td>38.1</td><td>27.4</td><td>10.7</td></tr>
+        <tr><td>11:45</td><td>42.3</td><td>27.9</td><td>14.4</td></tr>
+        <tr><td>12:45</td><td>48.7</td><td>31.2</td><td>17.5</td></tr>
+        <tr><td>13:15</td><td>53.0</td><td>33.9</td><td>19.1</td></tr>
+      </tbody>
+    </table></div>
+    <p style="margin-top:20px"><strong>Likely cause.</strong> I can't see the platform's code, so this is the explanation that best fit the readings:</p>
+    <ul>
+      <li>It divided directional movement by true range on each candle, then averaged the results. The standard formula averages each one first, then divides. Dividing first gives a quiet candle as much say as a big one.</li>
+      <li>It used a regular 14-period EMA, which gives a new candle 2/15 of the weight. Wilder's smoothing gives it 1/14, so the built-in line reacted almost twice as fast.</li>
+    </ul>
+    <p><strong>Suggested fix.</strong> Smooth true range and directional movement with Wilder's method, divide after smoothing, and use the same smoothing for the final ADX line.</p>
+  </details>
+</section>
+
+<section>
+  <h2>I turned my trading strategies into DeepCharts indicators</h2>
+  <p>I have six running on the Volumetrica API. This one draws the levels for a breakout strategy, marks and sounds the entry, then follows the stop, so I can reliably monitor multiple trading strategies simultaneously, with ease.</p>
+  <figure>
+    <video controls muted playsinline preload="none" poster="img/breakout.jpg" aria-label="DeepCharts replay: a long entry is marked and the red stop line steps up behind price until the exit"><source src="img/breakout.mp4" type="video/mp4"></video>
+    <figcaption>17 December in DeepCharts replay, sped up. The arrow marks the entry, the red line is the stop, and before entry the table shows which conditions are met for a long (L) or a short (S), then hides once the trade is active to keep the chart clear.</figcaption>
+  </figure>
+  <figure>
+    <button class="zoom"><img src="img/breakout-loss.png" alt="DeepCharts chart of a short entry marked with a pink arrow, with a red stop line above it that price reaches soon after"></button>
+    <figcaption>22 December, a losing trade. The pink arrow marks the short and the red line is the stop, which was hit about 15 minutes later.</figcaption>
+  </figure>
+  <p style="margin-top:22px">The other five draw session levels, opening ranges, volatility buffers, swing signals, and the standard ADX above. One indicator also builds its own tick candles, and it matched my backtest on 379 of 379 historical signals.</p>
+</section>
+
+<section>
+  <h2>I built the trade journal I wanted next to DeepCharts</h2>
+  <p>It imports my DeepCharts trade exports, draws each trade on a chart, and puts it beside what my backtest did that day.</p>
+  <figure>
+    <button class="zoom"><img src="img/journal-trade.png" alt="Journal chart of a long NQ trade, with the entry, exit and original stop marked as price climbs through the session"></button>
+    <figcaption>The same 17 December trade, drawn by the journal from my own fills and shown for one contract. The arrow is my entry, the cross is my exit, and the red dashed line is roughly where my original stop was, worked out from the risk I logged.</figcaption>
+  </figure>
+  <figure style="max-width:620px">
+    <button class="zoom"><img src="img/journal-match.png" alt="Journal table comparing my trade with the backtest: entries half a point apart, exits three quarters of a point apart, 2.71R against 2.83R"></button>
+    <figcaption>The journal's backtest check for the same trade, shown for one of the contracts I traded. R is profit divided by the amount risked, and I logged slightly more risk than the backtest used.</figcaption>
+  </figure>
+  <p style="margin-top:22px">The indicator marked the entry at 27,259.50 and I was filled at 27,259.00. I held until the stop at 14:31, and this contract made 2.7 times what it risked.</p>
+</section>
+
+<section>
+  <h2>Two more tools I use around the trading day</h2>
+  <div class="pair">
+    <div>
+      <h3>Prop firm simulator</h3>
+      <p>Runs a list of trades through an evaluation's real rules: profit target, trailing drawdown, consistency, and minimum days.</p>
+      <figure style="margin-top:0"><button class="zoom"><img src="img/simulator.png" alt="Two simulated evaluation accounts: one reaches the profit target, the other falls through its drawdown floor"></button>
+      <figcaption>Two sample accounts using made-up trades.</figcaption></figure>
+    </div>
+    <div>
+      <h3>Macro dashboard</h3>
+      <p>Collects market and economic data on a schedule and turns it into a short briefing before a major release.</p>
+      <figure style="margin-top:0"><button class="zoom"><img src="img/macro.png" alt="Summary of a briefing on US inflation data, listing possible outcomes, odds, and likely market reactions"></button>
+      <figcaption>From a briefing written ahead of the August PCE inflation report.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <p>I design and test the work, and AI coding agents write most of the code. My contact details are on my CV.</p>
+</footer>
+</main>
+<dialog aria-label="Full-size picture"><img alt=""></dialog>
+<script>
+const box=document.querySelector('dialog'),big=box.querySelector('img');
+document.querySelectorAll('.zoom').forEach(b=>{
+  const i=b.querySelector('img');
+  b.setAttribute('aria-label','Enlarge: '+i.alt);
+  b.onclick=()=>{big.src=i.src;big.alt=i.alt;box.showModal()};
+});
+box.onclick=()=>box.close();
+</script>
+</body>
+</html>
